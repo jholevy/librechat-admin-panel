@@ -1,6 +1,12 @@
 import type { AdminGroup } from '@librechat/data-schemas';
 import type { Role, RolePermissions } from './role';
 
+/** A group enriched with its additive per-member token quota. Extends AdminGroup
+ *  so existing consumers keep working; balance-aware callers read `tokenQuota`. */
+export interface BalanceGroup extends AdminGroup {
+  tokenQuota: number;
+}
+
 
 export interface AccessPageProps {
   activeTab: 'groups' | 'roles';
@@ -37,7 +43,7 @@ export interface CreateRoleDialogProps {
 }
 
 export interface EditGroupDialogProps {
-  group: AdminGroup | null;
+  group: BalanceGroup | null;
   canManage: boolean;
   onClose: () => void;
 }

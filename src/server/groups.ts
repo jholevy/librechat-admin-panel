@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { queryOptions } from '@tanstack/react-query';
 import { createServerFn } from '@tanstack/react-start';
-import type { AdminGroup, AdminMember } from '@librechat/data-schemas';
+import type { AdminMember } from '@librechat/data-schemas';
 import type * as t from '@/types';
 import { apiFetch, extractApiError } from './utils/api';
 
@@ -21,12 +21,13 @@ interface RawGroup {
   email?: string;
   avatar?: string;
   memberIds?: string[];
+  tokenQuota?: number;
   source: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
-function toAdminGroup(raw: RawGroup): AdminGroup {
+function toAdminGroup(raw: RawGroup): t.BalanceGroup {
   return {
     id: raw._id,
     name: raw.name,
@@ -34,6 +35,7 @@ function toAdminGroup(raw: RawGroup): AdminGroup {
     memberCount: raw.memberIds?.length ?? 0,
     topMembers: [],
     isActive: true,
+    tokenQuota: raw.tokenQuota ?? 0,
   };
 }
 
@@ -62,7 +64,7 @@ export const getGroupsFn = createServerFn({ method: 'GET' })
       data,
     }: {
       data: { search?: string; limit?: number; offset?: number };
-    }): Promise<{ groups: AdminGroup[]; total: number }> => {
+    }): Promise<{ groups: t.BalanceGroup[]; total: number }> => {
       const params = new URLSearchParams();
       if (data.search) params.set('search', data.search);
       if (data.limit != null) params.set('limit', String(data.limit));
@@ -78,7 +80,7 @@ export const getGroupsFn = createServerFn({ method: 'GET' })
   );
 
 export const groupsQueryOptions = (page = 1, search = '') =>
-  queryOptions<{ groups: AdminGroup[]; total: number }>({
+  queryOptions<{ groups: t.BalanceGroup[]; total: number }>({
     queryKey: ['groups', page, search],
     queryFn: () =>
       getGroupsFn({
@@ -91,7 +93,7 @@ export const groupsQueryOptions = (page = 1, search = '') =>
     staleTime: 30_000,
   });
 
-export const allGroupsQueryOptions = queryOptions<AdminGroup[]>({
+export const allGroupsQueryOptions = queryOptions<t.BalanceGroup[]>({
   queryKey: ['groups', 'all'],
   queryFn: () => getGroupsFn({ data: { limit: ALL_GROUPS_LIMIT } }).then((r) => r.groups),
   staleTime: 30_000,
@@ -136,20 +138,27 @@ export const updateGroupFn = createServerFn({ method: 'POST' })
       id: z.string(),
       name: z.string().min(1).optional(),
       description: z.string().optional(),
+      tokenQuota: z.number().min(0).optional(),
     }),
   )
-  .handler(async ({ data }: { data: { id: string; name?: string; description?: string } }) => {
-    const { id, ...body } = data;
-    const response = await apiFetch(`/api/admin/groups/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      await extractApiError(response, 'Failed to update group');
-    }
-    const { group } = (await response.json()) as { group: RawGroup };
-    return { group: toAdminGroup(group) };
-  });
+  .handler(
+    async ({
+      data,
+    }: {
+      data: { id: string; name?: string; description?: string; tokenQuota?: number };
+    }) => {
+      const { id, ...body } = data;
+      const response = await apiFetch(`/api/admin/groups/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        await extractApiError(response, 'Failed to update group');
+      }
+      const { group } = (await response.json()) as { group: RawGroup };
+      return { group: toAdminGroup(group) };
+    },
+  );
 
 export const deleteGroupFn = createServerFn({ method: 'POST' })
   .inputValidator(z.object({ id: z.string() }))

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { AccessDenied, PermissionsUnavailable } from '@/components/shared';
 import { ConfigPage } from '@/components/configuration/ConfigPage';
-import { getConfigSchemaFields } from '@/server';
+import { getConfigSchemaFields } from '@/server/config';
 import { hasConfigCapability } from '@/utils';
 import { useCapabilities } from '@/hooks';
 

@@ -7,7 +7,7 @@ import { CommandMenu } from '@/components/CommandMenu';
 import { AccessDenied } from '@/components/shared';
 import { SystemCapabilities } from '@/constants';
 import { Sidebar } from '@/components/Sidebar';
-import { verifyAdminTokenFn } from '@/server';
+import { verifyAdminTokenFn } from '@/server/auth';
 import { Header } from '@/components/Header';
 
 const ROUTE_TITLE_KEYS: Record<string, string> = {
@@ -15,6 +15,7 @@ const ROUTE_TITLE_KEYS: Record<string, string> = {
   '/configuration': 'com_config_title',
   '/users': 'com_users_title',
   '/access': 'com_access_title',
+  '/balances': 'com_balances_title',
   '/grants': 'com_grants_title',
   '/help': 'com_help_title',
 };

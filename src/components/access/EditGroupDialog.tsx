@@ -29,6 +29,7 @@ export function EditGroupDialog({ group, canManage, onClose }: t.EditGroupDialog
   const [activeTab, setActiveTab] = useState<EditGroupTab>('details');
   const [name, setName] = useState(group?.name ?? '');
   const [description, setDescription] = useState(group?.description ?? '');
+  const [tokenQuota, setTokenQuota] = useState(String(group?.tokenQuota ?? 0));
   const [error, setError] = useState('');
 
   const [page, setPage] = useState(1);
@@ -47,7 +48,10 @@ export function EditGroupDialog({ group, canManage, onClose }: t.EditGroupDialog
   const removalIds = new Set(pendingRemovals.map((m) => m.userId));
   const existingIds = [...members.map((m) => m.userId), ...pendingAdditions.map((u) => u.id)];
 
-  const detailsDirty = name !== group?.name || description !== group?.description;
+  const detailsDirty =
+    name !== group?.name ||
+    description !== group?.description ||
+    Number(tokenQuota) !== (group?.tokenQuota ?? 0);
   const membersDirty = pendingAdditions.length > 0 || pendingRemovals.length > 0;
 
   const addUser = (user: AdminUserSearchResult) => {
@@ -76,7 +80,14 @@ export function EditGroupDialog({ group, canManage, onClose }: t.EditGroupDialog
     mutationFn: async ({ name: submittedName }: { name: string }) => {
       if (!group) throw new Error(localize('com_access_group_unavailable'));
       if (detailsDirty) {
-        await updateGroupFn({ data: { id: group.id, name: submittedName, description } });
+        await updateGroupFn({
+          data: {
+            id: group.id,
+            name: submittedName,
+            description,
+            tokenQuota: Number(tokenQuota),
+          },
+        });
       }
       const memberResults = await Promise.allSettled([
         ...pendingAdditions.map((user) =>
@@ -189,6 +200,38 @@ export function EditGroupDialog({ group, canManage, onClose }: t.EditGroupDialog
                     readOnly={!canManage}
                     className="rounded-lg border border-(--cui-color-stroke-default) bg-(--cui-color-background-default) px-3 py-2 text-sm text-(--cui-color-text-default) placeholder:text-(--cui-color-text-disabled) disabled:cursor-not-allowed disabled:opacity-50"
                   />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <label
+                    htmlFor="edit-group-token-quota"
+                    className="text-sm font-medium text-(--cui-color-text-default)"
+                  >
+                    {localize('com_access_group_token_quota')}
+                  </label>
+                  <input
+                    id="edit-group-token-quota"
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    step="1"
+                    value={tokenQuota}
+                    onChange={(e) => setTokenQuota(e.target.value)}
+                    placeholder="0"
+                    disabled={!canManage}
+                    readOnly={!canManage}
+                    className="rounded-lg border border-(--cui-color-stroke-default) bg-(--cui-color-background-default) px-3 py-2 text-sm text-(--cui-color-text-default) placeholder:text-(--cui-color-text-disabled) disabled:cursor-not-allowed disabled:opacity-50"
+                  />
+                  <span className="text-xs text-(--cui-color-text-muted)">
+                    {localize('com_access_group_token_quota_desc')}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-medium text-(--cui-color-text-default)">
+                    {localize('com_groups_members')}
+                  </span>
+                  <span className="text-sm text-(--cui-color-text-muted)">
+                    {localize('com_access_member_count', { count: group?.memberCount ?? 0 })}
+                  </span>
                 </div>
               </div>
             </Tabs.Content>

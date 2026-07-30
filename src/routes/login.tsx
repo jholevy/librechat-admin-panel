@@ -2,7 +2,7 @@ import { Container } from '@clickhouse/click-ui';
 import { createFileRoute } from '@tanstack/react-router';
 import ThemeSelector from '@/components/ThemeSelector';
 import { AuthCard } from '@/components/AuthCard';
-import { checkOpenIdFn } from '@/server';
+import { checkOpenIdFn } from '@/server/auth';
 
 export const Route = createFileRoute('/login')({
   validateSearch: (search: Record<string, unknown>) => ({

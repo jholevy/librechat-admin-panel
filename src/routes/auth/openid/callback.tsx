@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createFileRoute, redirect, Link } from '@tanstack/react-router';
-import { oauthExchangeFn } from '@/server';
+import { oauthExchangeFn } from '@/server/auth';
 import { useLocalize } from '@/hooks';
 
 const searchSchema = z.object({

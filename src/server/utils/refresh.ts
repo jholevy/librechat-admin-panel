@@ -1,7 +1,5 @@
 import { z } from 'zod';
-import { getRequestHeader } from '@tanstack/react-start/server';
 import type * as t from '@/types';
-import { useAppSession } from '../session';
 import { getServerApiUrl } from './url';
 
 const refreshResponseSchema = z.object({
@@ -21,7 +19,8 @@ export interface RefreshedTokenset {
  * `preAuthTenantMiddleware` can scope the refresh lookup. Returns `undefined`
  * (no header) when the BFF request didn't carry one — single-tenant deploys.
  */
-function readTenantHeader(): string | undefined {
+async function readTenantHeader(): Promise<string | undefined> {
+  const { getRequestHeader } = await import('@tanstack/react-start/server');
   const raw = getRequestHeader('x-tenant-id');
   if (typeof raw !== 'string') return undefined;
   const trimmed = raw.trim();
@@ -60,7 +59,7 @@ export async function refreshAdminToken(
         return undefined;
       }
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      const tenantId = readTenantHeader();
+      const tenantId = await readTenantHeader();
       if (tenantId) {
         headers['X-Tenant-Id'] = tenantId;
       }
@@ -120,12 +119,13 @@ function buildDedupeKey(
  * BFF process don't both consume a rotating refresh token (which would
  * invalidate one of them).
  */
-export function refreshAdminTokenDeduped(
+export async function refreshAdminTokenDeduped(
   refreshToken: string,
   tokenProvider: t.SessionData['tokenProvider'],
   userId: string | undefined,
 ): Promise<RefreshedTokenset | undefined> {
-  const key = buildDedupeKey(refreshToken, tokenProvider, userId, readTenantHeader());
+  const tenantId = await readTenantHeader();
+  const key = buildDedupeKey(refreshToken, tokenProvider, userId, tenantId);
   const existing = inFlight.get(key);
   if (existing) return existing;
   const pending = refreshAdminToken(refreshToken, tokenProvider, userId).finally(() => {
@@ -142,6 +142,7 @@ export function refreshAdminTokenDeduped(
  * when no token is available and refresh either failed or is impossible.
  */
 export async function ensureFreshBearer(skewMs: number): Promise<string | undefined> {
+  const { useAppSession } = await import('../session');
   const session = await useAppSession();
   const { token, expiresAt, refreshToken, tokenProvider, user } = session.data;
 
@@ -175,6 +176,7 @@ export async function ensureFreshBearer(skewMs: number): Promise<string | undefi
  * of `expiresAt`. Returns the new bearer or `undefined` if refresh failed.
  */
 export async function refreshOn401(): Promise<string | undefined> {
+  const { useAppSession } = await import('../session');
   const session = await useAppSession();
   const { refreshToken, tokenProvider, user } = session.data;
   if (!refreshToken) return undefined;

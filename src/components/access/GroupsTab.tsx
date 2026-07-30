@@ -1,7 +1,6 @@
 import { Button } from '@clickhouse/click-ui';
 import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
-import type { AdminGroup } from '@librechat/data-schemas';
 import type * as t from '@/types';
 import {
   LoadingState,
@@ -22,8 +21,8 @@ export function GroupsTab({ onCreateGroup }: t.GroupsTabProps) {
   const queryClient = useQueryClient();
   const { hasCapability } = useCapabilities();
   const canManage = hasCapability(SystemCapabilities.MANAGE_GROUPS);
-  const [editTarget, setEditTarget] = useState<AdminGroup | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<AdminGroup | null>(null);
+  const [editTarget, setEditTarget] = useState<t.BalanceGroup | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<t.BalanceGroup | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -52,7 +51,7 @@ export function GroupsTab({ onCreateGroup }: t.GroupsTabProps) {
   const totalPages = Math.ceil(total / GROUPS_PAGE_SIZE);
 
   const deleteMutation = useMutation({
-    mutationFn: (group: AdminGroup) => deleteGroupFn({ data: { id: group.id } }),
+    mutationFn: (group: t.BalanceGroup) => deleteGroupFn({ data: { id: group.id } }),
     onSuccess: (_data, group) => {
       queryClient.invalidateQueries({ queryKey: ['groups'] });
       queryClient.invalidateQueries({ queryKey: ['availableScopes'] });
